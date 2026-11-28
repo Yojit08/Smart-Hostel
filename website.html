@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hostel Board — Complaints, Mess & Warden Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    /* ---- chrome (always-dark elements: topbar, hero, footer, etc.) ---- */
+    --ink:#0B1F33;
+    --cream:#F6FBFF;
+
+    /* ---- sky-blue accent system ---- */
+    --marigold:#38BDF8;        /* primary accent (bright sky) */
+    --marigold-dark:#0284C7;   /* accent hover / dark */
+    --marigold-rgb:56,189,248;
+    --teal:#0EA5E9;            /* secondary accent / "ok" state */
+    --teal-dark:#075985;       /* deep accent */
+    --rust:#D6603A;            /* alerts / pending / poor — kept warm for contrast */
+
+    /* ---- theme-aware surfaces (swap with [data-theme="dark"]) ---- */
+    --bg:#F6FBFF;
+    --surface:#E7F3FC;
+    --surface-2:#D9EBF9;
+    --surface-line:#C1DEF2;
+    --text:#0B1F33;
+    --text-soft:#4C6478;
+
+    --shadow: rgba(11,31,51,0.18);
+  }
+
+  [data-theme="dark"]{
+    --bg:#0A1420;
+    --surface:#0F1D30;
+    --surface-2:#14243A;
+    --surface-line:#25384F;
+    --text:#E7F1FB;
+    --text-soft:#93A9C0;
+    --shadow: rgba(0,0,0,0.45);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  body{
+    font-family:'Work Sans', sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.5;
+    transition:background-color .25s ease, color .25s ease;
+  }
+
+  h1,h2,h3{ font-family:'Fraunces', serif; font-weight:700; letter-spacing:-0.01em; }
+
+  button{ cursor:pointer; font-family:inherit; }
+  input, select, textarea{ font-family:inherit; font-size:15px; }
+
+  ::selection{ background:var(--marigold); color:var(--ink); }
+
+  /* =========================================================
+     LOGIN
+  ========================================================== */
+
+  #loginScreen{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--ink);
+    padding:30px 16px;
+  }
+
+  .login-frame{
+    width:100%;
+    max-width:940px;
+    display:grid;
+    grid-template-columns:1.05fr 1fr;
+    background:var(--bg);
+    border-radius:6px;
+    overflow:hidden;
+    box-shadow:0 40px 90px rgba(0,0,0,0.5);
+  }
+
+  .login-brand{
+    background:
+      radial-gradient(circle at 85% 15%, rgba(56,189,248,0.22), transparent 45%),
+      linear-gradient(165deg, #0B1F33 0%, #0C3B57 100%);
+    color:var(--cream);
+    padding:52px 44px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    position:relative;
+  }
+
+  .brand-mark{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:20px;
+  }
+
+  .brand-mark .pin{
+    width:10px; height:10px; border-radius:50%;
+    background:var(--marigold);
+    box-shadow:0 0 0 3px rgba(56,189,248,0.28);
+  }
+
+  .login-brand h1{
+    font-size:38px;
+    line-height:1.15;
+    margin:34px 0 16px;
+    max-width:360px;
+  }
+
+  .login-brand p{
+    color:#C9DCEB;
+    font-size:15px;
+    max-width:340px;
+  }
+
+  .board-lines{
+    margin-top:34px;
+    border-top:1px solid rgba(255,255,255,0.15);
+    padding-top:22px;
+  }
+
+  .board-line{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+    font-size:14px;
+    color:#E1EEF8;
+    padding:7px 0;
+  }
+
+  .board-line b{ color:var(--marigold); font-weight:700; }
+
+  .login-right{
+    padding:52px 46px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  .login-right .eyebrow{
+    color:var(--teal-dark);
+    font-weight:600;
+    font-size:13px;
+    margin-bottom:6px;
+  }
+
+  .login-right h2{
+    font-size:27px;
+    margin-bottom:6px;
+    color:var(--text);
+  }
+
+  .login-sub{
+    color:var(--text-soft);
+    font-size:14px;
+    margin-bottom:28px;
+  }
+
+  .field{
+    margin-bottom:22px;
+  }
+
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    color:var(--text-soft);
+    margin-bottom:6px;
+  }
+
+  .field-input{
+    position:relative;
+  }
+
+  .field-input input{
+    width:100%;
+    border:none;
+    border-bottom:2px solid var(--surface-line);
+    background:transparent;
+    padding:9px 30px 9px 2px;
+    outline:none;
+    color:var(--text);
+    transition:border-color .2s;
+  }
+
+  .field-input input:focus{
+    border-bottom-color:var(--teal);
+  }
+
+  .field-input button{
+    position:absolute;
+    right:0; top:6px;
+    border:none;
+    background:none;
+    font-size:16px;
+    opacity:.6;
+  }
+
+  .login-error{
+    display:none;
+    background:#FBE2D8;
+    color:var(--rust);
+    border-left:3px solid var(--rust);
+    padding:10px 13px;
+    font-size:13.5px;
+    margin-bottom:18px;
+    border-radius:2px;
+  }
+
+  .btn-login{
+    width:100%;
+    background:var(--ink);
+    color:var(--cream);
+    border:none;
+    padding:14px;
+    border-radius:3px;
+    font-weight:600;
+    font-size:15px;
+    transition:background .2s;
+  }
+
+  .btn-login:hover{ background:var(--teal-dark); }
+
+  .demo-note{
+    margin-top:20px;
+    font-size:12.5px;
+    color:var(--text-soft);
+    background:var(--surface);
+    border:1px dashed var(--surface-line);
+    padding:11px 13px;
+    border-radius:3px;
+  }
+
+  .demo-note b{ color:var(--text); }
+
+  @media(max-width:760px){
+    .login-frame{ grid-template-columns:1fr; }
+    .login-brand{ display:none; }
+  }
+
+  /* =========================================================
+     APP SHELL
+  ========================================================== */
+
+  #app{ display:none; }
+
+  header.topbar{
+    position:sticky; top:0; z-index:80;
+    background:var(--ink);
+    color:var(--cream);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 5%;
+  }
+
+  .topbar-left{
+    display:flex; align-items:center; gap:26px;
+  }
+
+  .topbar .brand-mark{ color:var(--cream); }
+
+  nav.pagelinks{
+    display:flex; gap:20px;
+  }
+
+  nav.pagelinks a{
+    color:#B9CBDA;
+    text-decoration:none;
+    font-size:14px;
+    font-weight:500;
+  }
+
+  nav.pagelinks a:hover{ color:var(--marigold); }
+
+  .topbar-right{
+    display:flex; align-items:center; gap:12px;
+  }
+
+  /* -- icon buttons: theme toggle + notifications -- */
+
+  .icon-btn{
+    position:relative;
+    width:38px; height:38px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,0.22);
+    background:rgba(255,255,255,0.06);
+    color:var(--cream);
+    display:flex; align-items:center; justify-content:center;
+    transition:background .2s;
+  }
+
+  .icon-btn:hover{ background:rgba(255,255,255,0.14); }
+
+  .icon-btn svg{ width:18px; height:18px; }
+
+  .notif-dot{
+    position:absolute;
+    top:6px; right:7px;
+    width:8px; height:8px;
+    border-radius:50%;
+    background:var(--rust);
+    border:1.5px solid var(--ink);
+  }
+
+  .notif-wrap{ position:relative; }
+
+  .notif-panel{
+    position:absolute;
+    top:48px; right:0;
+    width:320px;
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:8px;
+    box-shadow:0 18px 40px var(--shadow);
+    overflow:hidden;
+    display:none;
+    z-index:120;
+  }
+
+  .notif-panel.show{ display:block; }
+
+  .notif-panel-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:13px 16px;
+    border-bottom:1px solid var(--surface-line);
+  }
+
+  .notif-panel-head h4{
+    font-family:'Fraunces', serif;
+    font-size:15px;
+    color:var(--text);
+  }
+
+  .notif-panel-head button{
+    background:none; border:none;
+    color:var(--teal-dark);
+    font-size:12px; font-weight:600;
+  }
+
+  .notif-list{ max-height:320px; overflow-y:auto; }
+
+  .notif-item{
+    display:flex; gap:10px;
+    padding:12px 16px;
+    border-bottom:1px solid var(--surface-line);
+  }
+
+  .notif-item:last-child{ border:none; }
+
+  .notif-item .bullet{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--marigold);
+    margin-top:6px; flex-shrink:0;
+  }
+
+  .notif-item.read .bullet{ background:var(--surface-line); }
+
+  .notif-item .txt{ font-size:13.5px; color:var(--text); }
+  .notif-item .when{ font-size:11.5px; color:var(--text-soft); margin-top:3px; }
+
+  .id-chip{
+    display:flex; align-items:center; gap:9px;
+    background:rgba(255,255,255,0.08);
+    padding:6px 12px 6px 6px;
+    border-radius:30px;
+    font-size:13.5px;
+  }
+
+  .id-chip .dot{
+    width:26px; height:26px; border-radius:50%;
+    background:var(--marigold);
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:13px;
+  }
+
+  .btn-ghost{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.35);
+    color:var(--cream);
+    padding:8px 14px;
+    border-radius:30px;
+    font-size:13px;
+  }
+
+  .btn-ghost:hover{ background:rgba(255,255,255,0.1); }
+
+  @media(max-width:900px){
+    nav.pagelinks{ display:none; }
+  }
+
+  /* HERO */
+
+  .hero{
+    background:
+      radial-gradient(circle at 88% 10%, rgba(56,189,248,0.20), transparent 40%),
+      linear-gradient(180deg, #0B1F33 0%, #0C3B57 100%);
+    color:var(--cream);
+    padding:58px 5% 70px;
+    display:grid;
+    grid-template-columns:1.2fr 1fr;
+    gap:50px;
+  }
+
+  .hero-eyebrow{
+    color:var(--marigold);
+    font-weight:600;
+    font-size:13.5px;
+    margin-bottom:14px;
+  }
+
+  .hero h1{
+    font-size:46px;
+    line-height:1.12;
+    max-width:520px;
+  }
+
+  .hero h1 em{
+    font-style:normal;
+    color:var(--marigold);
+  }
+
+  .hero p{
+    margin-top:18px;
+    max-width:460px;
+    color:#C9DCEB;
+    font-size:15.5px;
+  }
+
+  .hero-actions{
+    margin-top:28px;
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .btn-primary{
+    background:var(--marigold);
+    color:var(--ink);
+    border:none;
+    padding:13px 20px;
+    border-radius:3px;
+    font-weight:700;
+    font-size:14.5px;
+  }
+
+  .btn-primary:hover{ background:#66CDFB; }
+
+  .btn-secondary{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.4);
+    color:var(--cream);
+    padding:13px 20px;
+    border-radius:3px;
+    font-weight:600;
+    font-size:14.5px;
+  }
+
+  .btn-secondary:hover{ background:rgba(255,255,255,0.08); }
+
+  /* LEDGER CARD (status overview, dot-leader rows) */
+
+  .ledger{
+    background:var(--surface);
+    color:var(--text);
+    border-radius:5px;
+    padding:26px 26px 8px;
+    align-self:start;
+  }
+
+  .ledger h3{
+    font-size:16px;
+    margin-bottom:16px;
+  }
+
+  .ledger-row{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+    padding:11px 0;
+    border-bottom:1px solid var(--surface-line);
+    font-size:14.5px;
+  }
+
+  .ledger-row .leader{
+    flex:1;
+    border-bottom:2px dotted var(--surface-line);
+    height:0;
+    transform:translateY(-4px);
+  }
+
+  .ledger-row .val{
+    font-weight:700;
+    font-family:'Fraunces', serif;
+    font-size:16px;
+  }
+
+  .val.ok{ color:var(--teal-dark); }
+  .val.warn{ color:var(--rust); }
+
+  @media(max-width:900px){
+    .hero{ grid-template-columns:1fr; }
+  }
+
+  /* =========================================================
+     GENERIC SECTION LAYOUT
+  ========================================================== */
+
+  .wrap{ width:88%; max-width:1180px; margin:0 auto; }
+
+  section.page-section{
+    padding:64px 0 10px;
+  }
+
+  .section-head{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    margin-bottom:28px;
+    border-bottom:2px solid var(--text);
+    padding-bottom:14px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  .section-head h2{ font-size:26px; }
+
+  .section-head .tag{
+    background:var(--teal);
+    color:#04222F;
+    font-size:12.5px;
+    font-weight:600;
+    padding:5px 11px;
+    border-radius:30px;
+  }
+
+  /* COMPLAINTS */
+
+  .complaint-grid{
+    display:grid;
+    grid-template-columns:1fr 1.35fr;
+    gap:30px;
+    align-items:start;
+  }
+
+  .form-card{
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:6px;
+    padding:26px;
+  }
+
+  .form-card h3{ font-size:18px; margin-bottom:4px; }
+  .form-card .hint{ font-size:13px; color:var(--text-soft); margin-bottom:18px; }
+
+  .form-row{ margin-bottom:16px; }
+
+  .form-row label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--text-soft);
+    margin-bottom:6px;
+  }
+
+  .form-row select,
+  .form-row input[type=text],
+  .form-row textarea{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid var(--surface-line);
+    background:var(--bg);
+    color:var(--text);
+    border-radius:4px;
+    outline:none;
+  }
+
+  .form-row select:focus,
+  .form-row input:focus,
+  .form-row textarea:focus{
+    border-color:var(--teal);
+  }
+
+  .btn-submit{
+    width:100%;
+    background:var(--ink);
+    color:var(--cream);
+    border:none;
+    padding:12px;
+    border-radius:4px;
+    font-weight:600;
+  }
+
+  .btn-submit:hover{ background:var(--teal-dark); }
+
+  .btn-submit.rust{ background:var(--rust); }
+  .btn-submit.rust:hover{ background:#A3401F; }
+
+  table.tracker{
+    width:100%;
+    border-collapse:collapse;
+    background:var(--bg);
+    border:1px solid var(--surface-line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+
+  table.tracker th{
+    text-align:left;
+    background:var(--surface-2);
+    font-size:12.5px;
+    font-weight:700;
+    padding:11px 14px;
+    color:var(--text-soft);
+  }
+
+  table.tracker td{
+    padding:13px 14px;
+    font-size:14px;
+    border-top:1px solid var(--surface-line);
+    vertical-align:top;
+    color:var(--text);
+  }
+
+  table.tracker tr:hover td{ background:var(--surface); }
+
+  .stamp{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.03em;
+    padding:4px 9px;
+    border-radius:3px;
+    border:1.5px solid currentColor;
+    transform:rotate(-3deg);
+  }
+
+  .stamp.pending{ color:var(--rust); }
+  .stamp.progress{ color:var(--marigold-dark); }
+  .stamp.resolved{ color:var(--teal-dark); }
+
+  .empty-row td{
+    text-align:center;
+    color:var(--text-soft);
+    font-style:italic;
+    padding:26px;
+  }
+
+  /* MESS */
+
+  .mess-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:30px;
+  }
+
+  .menu-card{
+    background:var(--ink);
+    color:var(--cream);
+    border-radius:6px;
+    padding:26px;
+  }
+
+  .menu-card h3{ font-size:18px; margin-bottom:4px; }
+  .menu-card .hint{ color:#B9CBDA; font-size:13px; margin-bottom:18px; }
+
+  .meal-row{
+    display:flex;
+    justify-content:space-between;
+    padding:13px 0;
+    border-bottom:1px solid rgba(255,255,255,0.13);
+    font-size:14.5px;
+  }
+
+  .meal-row:last-child{ border:none; }
+  .meal-row .time{ color:var(--marigold); font-weight:600; }
+
+  .rate-card{
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:6px;
+    padding:26px;
+  }
+
+  .emoji-row{
+    display:flex;
+    gap:10px;
+    margin:18px 0 6px;
+  }
+
+  .emoji-row button{
+    flex:1;
+    background:var(--bg);
+    border:1px solid var(--surface-line);
+    border-radius:6px;
+    padding:14px 0;
+    font-size:24px;
+  }
+
+  .emoji-row button.active{
+    border-color:var(--teal);
+    background:rgba(var(--marigold-rgb),0.16);
+  }
+
+  .rate-feedback{
+    font-size:13.5px;
+    color:var(--teal-dark);
+    font-weight:600;
+    min-height:18px;
+  }
+
+  .mini-stat{
+    margin-top:20px;
+    padding-top:16px;
+    border-top:1px dashed var(--surface-line);
+    font-size:13.5px;
+    color:var(--text-soft);
+  }
+
+  .mini-stat b{ color:var(--text); font-family:'Fraunces', serif; font-size:16px; }
+
+  /* BEHAVIOUR SECTION */
+
+  .behaviour-grid{
+    display:grid;
+    grid-template-columns:1fr 1.3fr;
+    gap:30px;
+    align-items:start;
+  }
+
+  .radio-pill-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .radio-pill{
+    flex:1;
+    min-width:90px;
+  }
+
+  .radio-pill input{ display:none; }
+
+  .radio-pill span{
+    display:block;
+    text-align:center;
+    padding:10px 8px;
+    border:1px solid var(--surface-line);
+    border-radius:30px;
+    font-size:13px;
+    font-weight:600;
+    background:var(--bg);
+    color:var(--text);
+  }
+
+  .radio-pill input:checked + span{
+    background:var(--ink);
+    color:var(--cream);
+    border-color:var(--ink);
+  }
+
+  .checkbox-row{
+    display:flex; align-items:center; gap:8px;
+    font-size:13.5px; color:var(--text-soft);
+    margin-bottom:16px;
+  }
+
+  .feedback-log{
+    background:var(--bg);
+    border:1px solid var(--surface-line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+
+  .feedback-item{
+    padding:16px 18px;
+    border-bottom:1px solid var(--surface-line);
+    display:flex;
+    justify-content:space-between;
+    gap:14px;
+  }
+
+  .feedback-item:last-child{ border:none; }
+
+  .fb-target{ font-weight:700; font-size:14.5px; color:var(--text); }
+  .fb-note{ color:var(--text-soft); font-size:13.5px; margin-top:4px; }
+  .fb-who{ color:var(--text-soft); font-size:12px; margin-top:6px; }
+
+  .fb-rating{
+    font-size:12px;
+    font-weight:700;
+    padding:4px 10px;
+    border-radius:30px;
+    height:fit-content;
+    white-space:nowrap;
+  }
+
+  .fb-rating.good{ background:#D9EEFA; color:#075985; }
+  .fb-rating.average{ background:#FBEBD3; color:#B15E17; }
+  .fb-rating.poor{ background:#FBE2D8; color:var(--rust); }
+
+  .score-strip{
+    display:flex;
+    gap:14px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+
+  .score-box{
+    flex:1;
+    min-width:140px;
+    background:var(--surface-2);
+    border-radius:6px;
+    padding:14px 16px;
+  }
+
+  .score-box .label{ font-size:12px; color:var(--text-soft); font-weight:600; }
+  .score-box .score{ font-family:'Fraunces', serif; font-size:22px; font-weight:700; margin-top:2px; color:var(--text); }
+
+  /* NOTICES */
+
+  .notice-board{
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+
+  .notice-row{
+    display:flex;
+    gap:18px;
+    padding:18px 22px;
+    border-bottom:1px solid var(--surface-line);
+  }
+
+  .notice-row:last-child{ border:none; }
+
+  .notice-date{
+    min-width:88px;
+    font-weight:700;
+    color:var(--rust);
+    font-size:13.5px;
+  }
+
+  .notice-text{ color:var(--text-soft); font-size:14.5px; }
+
+  footer{
+    margin-top:70px;
+    background:var(--ink);
+    color:#9FB4C7;
+    text-align:center;
+    padding:38px 20px;
+    font-size:13.5px;
+  }
+
+  footer strong{ color:var(--cream); font-family:'Fraunces', serif; font-size:17px; }
+
+  @media(max-width:900px){
+    .complaint-grid, .mess-grid, .behaviour-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  /* TOAST */
+
+  #toast{
+    position:fixed;
+    left:50%;
+    bottom:26px;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink);
+    color:var(--cream);
+    padding:13px 22px;
+    border-radius:30px;
+    font-size:14px;
+    font-weight:500;
+    opacity:0;
+    pointer-events:none;
+    transition:.25s;
+    box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    z-index:1000;
+  }
+
+  #toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     LOGIN SCREEN
+========================================================== -->
+
+<div id="loginScreen">
+  <div class="login-frame">
+
+    <div class="login-brand">
+      <div>
+        <div class="brand-mark"><span class="pin"></span> Hostel Board</div>
+        <h1>The board outside the warden's office — now in your pocket.</h1>
+        <p>Raise a complaint, check the mess menu, or flag how staff treated you. Every entry gets tracked, not lost in a register.</p>
+      </div>
+
+      <div class="board-lines">
+        <div class="board-line"><b>01</b> Complaints tracked start to finish</div>
+        <div class="board-line"><b>02</b> Daily mess menu &amp; food rating</div>
+        <div class="board-line"><b>03</b> Report staff &amp; warden behaviour</div>
+        <div class="board-line"><b>04</b> Cleaning requests &amp; hostel notices</div>
+      </div>
+    </div>
+
+    <div class="login-right">
+      <div class="eyebrow">Student login</div>
+      <h2>Welcome back</h2>
+      <p class="login-sub">Sign in with your hostel ID to open the board.</p>
+
+      <div class="login-error" id="loginError">That ID and password don't match our records.</div>
+
+      <div class="field">
+        <label>Student ID or email</label>
+        <div class="field-input">
+          <input type="text" id="studentID" placeholder="e.g. 21103045 or you@college.edu">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <div class="field-input">
+          <input type="password" id="password" placeholder="Enter password">
+          <button onclick="togglePassword()" type="button">👁</button>
+        </div>
+      </div>
+
+      <button class="btn-login" onclick="login()">Login to the board</button>
+
+      <div class="demo-note">
+        <b>Demo credentials</b><br>
+        ID: <b>student@hostelboard.com</b> &nbsp;·&nbsp; Password: <b>123456</b>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- =========================================================
+     MAIN APP
+========================================================== -->
+
+<div id="app">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark"><span class="pin"></span> Hostel Board</div>
+      <nav class="pagelinks">
+        <a href="#overview">Overview</a>
+        <a href="#complaints">Complaints</a>
+        <a href="#mess">Mess</a>
+        <a href="#behaviour">Staff &amp; Warden</a>
+        <a href="#cleaning">Cleaning</a>
+        <a href="#notices">Notices</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+
+      <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark / light mode">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="1.5" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22.5"></line><line x1="4.2" y1="4.2" x2="6" y2="6"></line><line x1="18" y1="18" x2="19.8" y2="19.8"></line><line x1="1.5" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22.5" y2="12"></line><line x1="4.2" y1="19.8" x2="6" y2="18"></line><line x1="18" y1="6" x2="19.8" y2="4.2"></line></svg>
+        <svg id="themeIconMoon" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M20.5 14.8A8.5 8.5 0 0 1 9.2 3.5a8.5 8.5 0 1 0 11.3 11.3Z"></path></svg>
+      </button>
+
+      <div class="notif-wrap">
+        <button class="icon-btn" id="notifBtn" onclick="toggleNotifPanel(event)" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span class="notif-dot" id="notifDot"></span>
+        </button>
+
+        <div class="notif-panel" id="notifPanel">
+          <div class="notif-panel-head">
+            <h4>Notifications</h4>
+            <button onclick="markAllRead()">Mark all read</button>
+          </div>
+          <div class="notif-list" id="notifList"></div>
+        </div>
+      </div>
+
+      <div class="id-chip"><span class="dot" id="avatarLetter">S</span> <span id="chipName">Student</span></div>
+      <button class="btn-ghost" onclick="logout()">Log out</button>
+    </div>
+  </header>
+
+  <!-- HERO / OVERVIEW -->
+  <section class="hero" id="overview">
+    <div>
+      <div class="hero-eyebrow">ROOM BLOCK C · TODAY</div>
+      <h1>One board for every complaint, meal and <em>mess-up</em>.</h1>
+      <p>Report a broken tap the same way you rate today's dinner — and actually see what happens to it afterwards.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="jump('complaints')">Raise a complaint</button>
+        <button class="btn-secondary" onclick="jump('behaviour')">Report staff behaviour</button>
+      </div>
+    </div>
+
+    <div class="ledger">
+      <h3>Live status</h3>
+      <div class="ledger-row"><span>Wi-Fi</span><span class="leader"></span><span class="val ok">Working</span></div>
+      <div class="ledger-row"><span>Water supply</span><span class="leader"></span><span class="val ok">Normal</span></div>
+      <div class="ledger-row"><span>Mess</span><span class="leader"></span><span class="val ok">Open</span></div>
+      <div class="ledger-row"><span>Open complaints</span><span class="leader"></span><span class="val warn" id="statOpenComplaints">0</span></div>
+      <div class="ledger-row"><span>Mess rating (all-time)</span><span class="leader"></span><span class="val ok" id="statMessRating">4.3 / 5</span></div>
+      <div class="ledger-row"><span>Behaviour reports this week</span><span class="leader"></span><span class="val warn" id="statBehaviourCount">2</span></div>
+    </div>
+  </section>
+
+
+  <!-- COMPLAINTS -->
+  <section class="page-section wrap" id="complaints">
+    <div class="section-head">
+      <h2>Complaints</h2>
+      <span class="tag">Tracked start to finish</span>
+    </div>
+
+    <div class="complaint-grid">
+      <div class="form-card">
+        <h3>Report a problem</h3>
+        <p class="hint">Every complaint gets an ID so you can follow it below.</p>
+
+        <div class="form-row">
+          <label>Room number</label>
+          <input type="text" id="roomNo" placeholder="e.g. C-214">
+        </div>
+
+        <div class="form-row">
+          <label>Type of issue</label>
+          <select id="issueType">
+            <option>Electrical</option>
+            <option>Plumbing</option>
+            <option>Wi-Fi</option>
+            <option>Furniture</option>
+            <option>Water supply</option>
+            <option>Cleanliness</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label>Describe the problem</label>
+          <textarea id="issueDesc" rows="4" placeholder="What's wrong, and since when?"></textarea>
+        </div>
+
+        <button class="btn-submit" onclick="submitComplaint()">Submit complaint</button>
+      </div>
+
+      <div>
+        <table class="tracker">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Room</th>
+              <th>Issue</th>
+              <th>Status</th>
+              <th>Logged</th>
+            </tr>
+          </thead>
+          <tbody id="complaintTableBody">
+            <tr class="empty-row"><td colspan="5">No complaints yet — the board's clear today.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- MESS -->
+  <section class="page-section wrap" id="mess">
+    <div class="section-head">
+      <h2>Mess service</h2>
+      <span class="tag">Menu &amp; food feedback</span>
+    </div>
+
+    <div class="mess-grid">
+      <div class="menu-card">
+        <h3>Today's menu</h3>
+        <p class="hint">Wednesday, block A &amp; C mess</p>
+        <div class="meal-row"><span>Breakfast</span><span class="time">Paratha, curd &amp; pickle</span></div>
+        <div class="meal-row"><span>Lunch</span><span class="time">Dal, rice, roti, sabzi</span></div>
+        <div class="meal-row"><span>Evening</span><span class="time">Tea &amp; pakora</span></div>
+        <div class="meal-row"><span>Dinner</span><span class="time">Paneer, roti, rice, salad</span></div>
+      </div>
+
+      <div class="rate-card">
+        <h3>Rate today's food</h3>
+        <p class="hint">Ratings feed straight into the mess committee's weekly score.</p>
+
+        <div class="emoji-row" id="emojiRow">
+          <button onclick="rateMess(1,this)">😡</button>
+          <button onclick="rateMess(2,this)">😕</button>
+          <button onclick="rateMess(3,this)">😐</button>
+          <button onclick="rateMess(4,this)">🙂</button>
+          <button onclick="rateMess(5,this)">😍</button>
+        </div>
+        <div class="rate-feedback" id="rateFeedback">Tap an emoji to rate</div>
+
+        <div class="mini-stat">
+          Average over <b id="messVotes">18</b> ratings this week: <b id="messAvg">4.3</b> / 5
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- STAFF & WARDEN BEHAVIOUR -->
+  <section class="page-section wrap" id="behaviour">
+    <div class="section-head">
+      <h2>Staff &amp; warden behaviour</h2>
+      <span class="tag">Separate from food quality</span>
+    </div>
+
+    <div class="behaviour-grid">
+      <div class="form-card">
+        <h3>Report an interaction</h3>
+        <p class="hint">This tracks how you were treated, not how the food tasted.</p>
+
+        <div class="form-row">
+          <label>Who was it about</label>
+          <select id="behaviourTarget">
+            <option>Mess staff</option>
+            <option>Warden</option>
+            <option>Security guard</option>
+            <option>Cleaning staff</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label>How would you rate the behaviour</label>
+          <div class="radio-pill-row">
+            <label class="radio-pill">
+              <input type="radio" name="behaviourRating" value="good" checked>
+              <span>Good</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="behaviourRating" value="average">
+              <span>Average</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="behaviourRating" value="poor">
+              <span>Poor</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>What happened</label>
+          <textarea id="behaviourNote" rows="4" placeholder="Briefly describe the interaction"></textarea>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="behaviourAnon" checked>
+          <label for="behaviourAnon">Submit anonymously</label>
+        </div>
+
+        <button class="btn-submit rust" onclick="submitBehaviour()">Submit report</button>
+      </div>
+
+      <div>
+        <div class="score-strip">
+          <div class="score-box"><div class="label">Mess staff</div><div class="score" id="scoreMess">2.6 / 3</div></div>
+          <div class="score-box"><div class="label">Warden</div><div class="score" id="scoreWarden">2.8 / 3</div></div>
+          <div class="score-box"><div class="label">Security</div><div class="score" id="scoreSecurity">3.0 / 3</div></div>
+        </div>
+
+        <div class="feedback-log" id="feedbackLog"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- CLEANING -->
+  <section class="page-section wrap" id="cleaning">
+    <div class="section-head">
+      <h2>Cleaning requests</h2>
+      <span class="tag">Room &amp; common areas</span>
+    </div>
+
+    <div class="complaint-grid">
+      <div class="form-card">
+        <h3>Request cleaning</h3>
+        <p class="hint">Housekeeping usually clears these within a day.</p>
+
+        <div class="form-row">
+          <label>Area</label>
+          <select id="cleanArea">
+            <option>Room</option>
+            <option>Washroom</option>
+            <option>Common area / corridor</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label>Notes (optional)</label>
+          <textarea id="cleanNote" rows="3" placeholder="Anything specific to flag?"></textarea>
+        </div>
+
+        <button class="btn-submit" onclick="submitCleaning()">Request cleaning</button>
+      </div>
+
+      <div>
+        <table class="tracker">
+          <thead>
+            <tr><th>ID</th><th>Area</th><th>Status</th><th>Logged</th></tr>
+          </thead>
+          <tbody id="cleaningTableBody">
+            <tr class="empty-row"><td colspan="4">No cleaning requests yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- NOTICES -->
+  <section class="page-section wrap" id="notices" style="padding-bottom:40px;">
+    <div class="section-head">
+      <h2>Hostel notices</h2>
+      <span class="tag">From the warden's office</span>
+    </div>
+
+    <div class="notice-board">
+      <div class="notice-row"><div class="notice-date">TODAY</div><div class="notice-text">Water supply maintenance between 2 PM and 4 PM — fill your bottles in advance.</div></div>
+      <div class="notice-row"><div class="notice-date">TOMORROW</div><div class="notice-text">Monthly cleanliness inspection across all floors, starting 10 AM.</div></div>
+      <div class="notice-row"><div class="notice-date">SEP 15</div><div class="notice-text">Mess feedback meeting with student representatives, common hall, 6 PM.</div></div>
+    </div>
+  </section>
+
+  <footer>
+    <strong>Hostel Board</strong>
+    <p style="margin-top:8px;">Built for the hostel &amp; mess service hackathon track · Prototype, 2026</p>
+  </footer>
+
+</div>
+
+<div id="toast"></div>
+
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+<script>
+  /* =========================================================
+     FIREBASE CONFIGURATION
+     This is the web-app configuration supplied by Firebase.
+  ========================================================== */
+  const firebaseConfig = {
+    apiKey: "AIzaSyASmHI6YuaAVIgZQfJsfpFYoaGGL8fb2-8",
+    authDomain: "codeflux-daddb.firebaseapp.com",
+    databaseURL: "https://codeflux-daddb-default-rtdb.firebaseio.com",
+    projectId: "codeflux-daddb",
+    storageBucket: "codeflux-daddb.firebasestorage.app",
+    messagingSenderId: "1079675651888",
+    appId: "1:1079675651888:web:c20b3f0bbfdf16b6896af5",
+    measurementId: "G-8QC8NT35D4"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  /* ---------- STATE ---------- */
+  let complaintCount = 0;
+  let cleaningCount = 0;
+  let messVotes = 18;
+  let messTotal = 18 * 4.3;
+
+  const behaviourScores = {
+    "Mess staff": { total: 13, count: 5 },
+    "Warden": { total: 14, count: 5 },
+    "Security guard": { total: 3, count: 1 },
+    "Cleaning staff": { total: 0, count: 0 }
+  };
+
+  const behaviourLog = [
+    { target:"Mess staff", rating:"average", note:"Server was short-tempered during the lunch rush.", who:"Anonymous student" },
+    { target:"Warden", rating:"good", note:"Sorted out our room key issue quickly.", who:"Anonymous student" }
+  ];
+
+  let notifications = [
+    { txt:"Water supply maintenance today, 2–4 PM. Fill your bottles in advance.", when:"Just now", read:false },
+    { txt:"Your complaint HB-101 was marked IN PROGRESS.", when:"2 hours ago", read:false },
+    { txt:"Mess feedback meeting with student reps — Sep 15, 6 PM.", when:"1 day ago", read:false },
+    { txt:"Monthly cleanliness inspection starts tomorrow, 10 AM.", when:"1 day ago", read:true }
+  ];
+
+  /* ---------- THEME ---------- */
+  function applyTheme(mode){
+    document.documentElement.setAttribute('data-theme', mode);
+    document.getElementById('themeIconSun').style.display = mode === 'dark' ? 'none' : 'block';
+    document.getElementById('themeIconMoon').style.display = mode === 'dark' ? 'block' : 'none';
+    localStorage.setItem('hostelboard_theme', mode);
+  }
+
+  function toggleTheme(){
+    const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
+  const savedTheme = localStorage.getItem('hostelboard_theme');
+  applyTheme(savedTheme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
+  /* ---------- NOTIFICATIONS ---------- */
+  function renderNotifications(){
+    const list = document.getElementById('notifList');
+    list.innerHTML = '';
+    notifications.forEach(n=>{
+      const row = document.createElement('div');
+      row.className = 'notif-item' + (n.read ? ' read' : '');
+      row.innerHTML =
+        '<span class="bullet"></span>' +
+        '<div><div class="txt">' + escapeHtml(n.txt) + '</div>' +
+        '<div class="when">' + escapeHtml(n.when) + '</div></div>';
+      list.appendChild(row);
+    });
+    updateNotifDot();
+  }
+
+  function updateNotifDot(){
+    const hasUnread = notifications.some(n=>!n.read);
+    document.getElementById('notifDot').style.display = hasUnread ? 'block' : 'none';
+  }
+
+  function toggleNotifPanel(e){
+    e.stopPropagation();
+    document.getElementById('notifPanel').classList.toggle('show');
+  }
+
+  function markAllRead(){
+    notifications.forEach(n=>n.read = true);
+    renderNotifications();
+  }
+
+  document.addEventListener('click', function(e){
+    const panel = document.getElementById('notifPanel');
+    const btn = document.getElementById('notifBtn');
+    if(panel && panel.classList.contains('show') && !panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)){
+      panel.classList.remove('show');
+    }
+  });
+
+  /* ---------- LOGIN / FIREBASE AUTH ---------- */
+  auth.onAuthStateChanged(async (user) => {
+    if(user){
+      openApp(user);
+      await loadUserData();
+    }
+  });
+
+  async function login(){
+    const id = document.getElementById('studentID').value.trim().toLowerCase();
+    const pw = document.getElementById('password').value;
+    const err = document.getElementById('loginError');
+
+    if(!id || !pw){
+      err.innerText = 'Enter your email/ID and password.';
+      err.style.display = 'block';
+      return;
+    }
+
+    try {
+      // For this hackathon demo, a new demo account is created automatically
+      // if it does not already exist. In a production system, use college SSO.
+      try {
+        await auth.signInWithEmailAndPassword(id, pw);
+      } catch(signInError) {
+        if(signInError.code === 'auth/user-not-found'){
+          await auth.createUserWithEmailAndPassword(id, pw);
+        } else {
+          throw signInError;
+        }
+      }
+
+      err.style.display = 'none';
+      showToast('Login successful.');
+    } catch(error) {
+      console.error(error);
+      err.innerText = friendlyAuthError(error);
+      err.style.display = 'block';
+    }
+  }
+
+  function friendlyAuthError(error){
+    if(error.code === 'auth/invalid-email') return 'Please enter a valid email address.';
+    if(error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') return 'Incorrect email or password.';
+    if(error.code === 'auth/email-already-in-use') return 'This email is already registered. Check the password.';
+    if(error.code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+    if(error.code === 'auth/operation-not-allowed') return 'Enable Email/Password sign-in in Firebase Authentication.';
+    return 'Login failed. Check your Firebase settings and try again.';
+  }
+
+  function openApp(user){
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+
+    const namePart = (user.email || 'Student').split('@')[0];
+    document.getElementById('chipName').innerText = namePart;
+    document.getElementById('avatarLetter').innerText = namePart.charAt(0).toUpperCase();
+
+    renderBehaviourLog();
+    updateBehaviourScores();
+    renderNotifications();
+  }
+
+  async function logout(){
+    try {
+      await auth.signOut();
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('studentID').value = '';
+      document.getElementById('password').value = '';
+    } catch(error) {
+      showToast('Could not log out.');
+    }
+  }
+
+  function togglePassword(){
+    const p = document.getElementById('password');
+    p.type = p.type === 'password' ? 'text' : 'password';
+  }
+
+  document.getElementById('password').addEventListener('keypress', function(e){
+    if(e.key === 'Enter') login();
+  });
+
+  function jump(id){
+    document.getElementById(id).scrollIntoView({behavior:'smooth'});
+  }
+
+  /* ---------- LOAD USER DATA ---------- */
+  async function loadUserData(){
+    const user = auth.currentUser;
+    if(!user) return;
+
+    try {
+      // Load this student's complaints.
+      const complaintsSnap = await db.collection('complaints')
+        .where('userId', '==', user.uid)
+        .orderBy('createdAt', 'desc')
+        .get();
+
+      renderComplaints(complaintsSnap.docs);
+
+      // Load this student's cleaning requests.
+      const cleaningSnap = await db.collection('cleaning_requests')
+        .where('userId', '==', user.uid)
+        .orderBy('createdAt', 'desc')
+        .get();
+
+      renderCleaningRequests(cleaningSnap.docs);
+
+      // Load recent behaviour reports.
+      const behaviourSnap = await db.collection('behaviour_reports')
+        .where('userId', '==', user.uid)
+        .orderBy('createdAt', 'desc')
+        .limit(8)
+        .get();
+
+      if(!behaviourSnap.empty){
+        behaviourLog.length = 0;
+        behaviourSnap.docs.forEach(doc => {
+          const d = doc.data();
+          behaviourLog.push({
+            target: d.target,
+            rating: d.rating,
+            note: d.note,
+            who: d.anonymous ? 'Anonymous student' : (d.studentEmail || 'Student')
+          });
+        });
+        renderBehaviourLog();
+      }
+    } catch(error) {
+      console.error('Load error:', error);
+      // If Firestore asks for an index, the console will show the link to create it.
+      showToast('Connected to Firebase, but some saved data could not be loaded yet.');
+    }
+  }
+
+  /* ---------- COMPLAINTS ---------- */
+  async function submitComplaint(){
+    const room = document.getElementById('roomNo').value.trim();
+    const type = document.getElementById('issueType').value;
+    const desc = document.getElementById('issueDesc').value.trim();
+    const user = auth.currentUser;
+
+    if(!user){
+      showToast('Please login first.');
+      return;
+    }
+
+    if(!room || !desc){
+      showToast('Add your room number and a short description.');
+      return;
+    }
+
+    const button = document.querySelector('#complaints .btn-submit');
+    button.disabled = true;
+    button.innerText = 'Saving...';
+
+    try {
+      const docRef = await db.collection('complaints').add({
+        userId: user.uid,
+        studentEmail: user.email || '',
+        room: room,
+        type: type,
+        description: desc,
+        status: 'Pending',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      const id = 'HB-' + docRef.id.slice(0,6).toUpperCase();
+
+      document.getElementById('roomNo').value = '';
+      document.getElementById('issueDesc').value = '';
+
+      await loadUserData();
+      showToast('Complaint ' + id + ' saved to Firebase.');
+
+      notifications.unshift({
+        txt:'Complaint ' + id + ' was saved and sent to the warden.',
+        when:'Just now',
+        read:false
+      });
+      renderNotifications();
+
+    } catch(error) {
+      console.error(error);
+      showToast('Complaint could not be saved. Check Firestore rules.');
+    } finally {
+      button.disabled = false;
+      button.innerText = 'Submit complaint';
+    }
+  }
+
+  function renderComplaints(docs){
+    const tbody = document.getElementById('complaintTableBody');
+    tbody.innerHTML = '';
+
+    if(!docs.length){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No complaints yet — the board\'s clear today.</td></tr>';
+      updateOpenComplaints();
+      return;
+    }
+
+    docs.forEach(doc => {
+      const d = doc.data();
+      const id = 'HB-' + doc.id.slice(0,6).toUpperCase();
+      const created = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : new Date();
+      const dateText = created.toLocaleString([], {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+      const status = String(d.status || 'Pending').toUpperCase();
+
+      let statusClass = 'pending';
+      if(status === 'IN PROGRESS') statusClass = 'progress';
+      if(status === 'RESOLVED') statusClass = 'resolved';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + id + '</td>' +
+        '<td>' + escapeHtml(d.room || '') + '</td>' +
+        '<td>' + escapeHtml(d.type || '') + ' — ' + escapeHtml((d.description || '').slice(0,42)) + ((d.description || '').length>42?'…':'') + '</td>' +
+        '<td><span class="stamp ' + statusClass + '">' + escapeHtml(status) + '</span></td>' +
+        '<td>' + escapeHtml(dateText) + '</td>';
+
+      tbody.appendChild(tr);
+    });
+
+    updateOpenComplaints();
+  }
+
+  function updateOpenComplaints(){
+    const rows = document.querySelectorAll('#complaintTableBody tr:not(.empty-row)');
+    let open = 0;
+    rows.forEach(r=>{
+      const status = r.children[3] ? r.children[3].innerText : '';
+      if(status !== 'RESOLVED') open++;
+    });
+    document.getElementById('statOpenComplaints').innerText = open;
+  }
+
+  /* ---------- CLEANING ---------- */
+  async function submitCleaning(){
+    const area = document.getElementById('cleanArea').value;
+    const note = document.getElementById('cleanNote').value.trim();
+    const user = auth.currentUser;
+
+    if(!user){
+      showToast('Please login first.');
+      return;
+    }
+
+    const button = document.querySelector('#cleaning .btn-submit');
+    button.disabled = true;
+    button.innerText = 'Saving...';
+
+    try {
+      await db.collection('cleaning_requests').add({
+        userId: user.uid,
+        studentEmail: user.email || '',
+        area: area,
+        note: note,
+        status: 'Pending',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      document.getElementById('cleanNote').value = '';
+      await loadUserData();
+      showToast('Cleaning request saved to Firebase.');
+    } catch(error) {
+      console.error(error);
+      showToast('Cleaning request could not be saved.');
+    } finally {
+      button.disabled = false;
+      button.innerText = 'Request cleaning';
+    }
+  }
+
+  function renderCleaningRequests(docs){
+    const tbody = document.getElementById('cleaningTableBody');
+    tbody.innerHTML = '';
+
+    if(!docs.length){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No cleaning requests yet.</td></tr>';
+      return;
+    }
+
+    docs.forEach(doc => {
+      const d = doc.data();
+      const id = 'CL-' + doc.id.slice(0,6).toUpperCase();
+      const created = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : new Date();
+      const dateText = created.toLocaleString([], {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+      const status = String(d.status || 'Pending').toUpperCase();
+      const statusClass = status === 'DONE' || status === 'RESOLVED' ? 'resolved' : 'pending';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + id + '</td>' +
+        '<td>' + escapeHtml(d.area || '') + '</td>' +
+        '<td><span class="stamp ' + statusClass + '">' + escapeHtml(status) + '</span></td>' +
+        '<td>' + escapeHtml(dateText) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ---------- MESS RATING ---------- */
+  async function rateMess(value, btn){
+    const user = auth.currentUser;
+    if(!user){
+      showToast('Please login first.');
+      return;
+    }
+
+    document.querySelectorAll('#emojiRow button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const messages = {
+      1:"We'll flag this to the mess committee right away.",
+      2:"Noted — we'll pass this on for improvement.",
+      3:"Thanks for the honest feedback.",
+      4:"Glad you enjoyed it!",
+      5:"Great to hear — passing this on to the cooks!"
+    };
+    document.getElementById('rateFeedback').innerText = messages[value];
+
+    try {
+      await db.collection('mess_feedback').add({
+        userId: user.uid,
+        studentEmail: user.email || '',
+        rating: value,
+        mealDate: new Date().toISOString().slice(0,10),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      messVotes++;
+      messTotal += value;
+      const avg = (messTotal / messVotes).toFixed(1);
+      document.getElementById('messVotes').innerText = messVotes;
+      document.getElementById('messAvg').innerText = avg;
+      document.getElementById('statMessRating').innerText = avg + ' / 5';
+
+      showToast('Your mess rating was saved to Firebase.');
+    } catch(error) {
+      console.error(error);
+      showToast('Mess rating could not be saved.');
+    }
+  }
+
+  /* ---------- STAFF & WARDEN BEHAVIOUR ---------- */
+  async function submitBehaviour(){
+    const user = auth.currentUser;
+    if(!user){
+      showToast('Please login first.');
+      return;
+    }
+
+    const target = document.getElementById('behaviourTarget').value;
+    const rating = document.querySelector('input[name="behaviourRating"]:checked').value;
+    const note = document.getElementById('behaviourNote').value.trim();
+    const anon = document.getElementById('behaviourAnon').checked;
+
+    if(!note){
+      showToast('Add a short note about what happened.');
+      return;
+    }
+
+    const button = document.querySelector('#behaviour .btn-submit');
+    button.disabled = true;
+    button.innerText = 'Saving...';
+
+    try {
+      await db.collection('behaviour_reports').add({
+        userId: user.uid,
+        studentEmail: user.email || '',
+        target: target,
+        rating: rating,
+        note: note,
+        anonymous: anon,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      document.getElementById('behaviourNote').value = '';
+      await loadUserData();
+      showToast('Behaviour report saved to Firebase.');
+    } catch(error) {
+      console.error(error);
+      showToast('Behaviour report could not be saved.');
+    } finally {
+      button.disabled = false;
+      button.innerText = 'Submit report';
+    }
+  }
+
+  function updateBehaviourScores(){
+    const map = { "Mess staff":"scoreMess", "Warden":"scoreWarden", "Security guard":"scoreSecurity" };
+    Object.keys(map).forEach(key=>{
+      const el = document.getElementById(map[key]);
+      if(!el) return;
+      const data = behaviourScores[key];
+      if(data && data.count){
+        el.innerText = (data.total/data.count).toFixed(1) + ' / 3';
+      }
+    });
+  }
+
+  function renderBehaviourLog(){
+    const log = document.getElementById('feedbackLog');
+    log.innerHTML = '';
+    behaviourLog.slice(0,8).forEach(item=>{
+      const div = document.createElement('div');
+      div.className = 'feedback-item';
+      div.innerHTML =
+        '<div><div class="fb-target">' + escapeHtml(item.target) + '</div>' +
+        '<div class="fb-note">' + escapeHtml(item.note) + '</div>' +
+        '<div class="fb-who">' + escapeHtml(item.who) + '</div></div>' +
+        '<span class="fb-rating ' + item.rating + '">' + item.rating.toUpperCase() + '</span>';
+      log.appendChild(div);
+    });
+  }
+
+  /* ---------- HELPERS ---------- */
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  let toastTimer;
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+  }
+
+  // Make functions available to the existing inline onclick="..." buttons.
+  window.login = login;
+  window.logout = logout;
+  window.togglePassword = togglePassword;
+  window.toggleTheme = toggleTheme;
+  window.toggleNotifPanel = toggleNotifPanel;
+  window.markAllRead = markAllRead;
+  window.jump = jump;
+  window.submitComplaint = submitComplaint;
+  window.submitCleaning = submitCleaning;
+  window.rateMess = rateMess;
+  window.submitBehaviour = submitBehaviour;
+
+  renderNotifications();
+  renderBehaviourLog();
+  updateBehaviourScores();
+</script>
+</body>
+</html>
